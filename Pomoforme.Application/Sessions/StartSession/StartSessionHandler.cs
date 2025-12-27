@@ -23,6 +23,11 @@ namespace Pomoforme.Application.Sessions.StartSession
             if (!Enum.TryParse<PomodoroMode>(command.Mode, ignoreCase: true, out var mode))
                 throw new DomainException($"Invalid mode '{command.Mode}'.");
 
+            var activity = CommonPomo._DEFAULTACTIVITY;
+
+            var pomoRun =  new PomoRun(activity.Id, activity, DateTime.UtcNow);
+            pomoRun.AddSession()
+
             var session = new PomodoroSession(
                 userId: command.UserId,
                 mode: mode,
