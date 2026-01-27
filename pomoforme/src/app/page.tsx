@@ -1,6 +1,9 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { pomoSettingsHardCoded } from "./data/pomoSettings";
+import {
+  pomoSettingsHardCoded,
+  pomoTimersHardCoded,
+} from "./data/pomoSettings";
 import { toTimeFromSeconds } from "./helpers/timerHelper";
 
 export default function Home() {
@@ -8,7 +11,7 @@ export default function Home() {
 
   const [isPomoRunning, setIsPomoRunning] = useState(false);
   const [totalSeconds, setTotalSeconds] = useState(
-    pomoSettingsHardCoded.focusTime
+    pomoTimersHardCoded.focusTime,
   );
   const [mode, setMode] = useState<Mode>("focus");
   const [completedPoms, setCompletedPoms] = useState(0);
@@ -24,7 +27,7 @@ export default function Home() {
     if (isPomoRunning && totalSeconds <= 0) {
       handleStopTimer();
 
-      if (mode === "longBreak") {
+      if (mode === "focus") {
         setCompletedPoms((pv) => pv + 1);
       }
 
@@ -36,12 +39,15 @@ export default function Home() {
     if (
       !isPomoRunning &&
       totalSeconds > 0 &&
-      mode != "focus" &&
-      completedPoms === 0
+      ((mode === "focus" &&
+        pomoSettingsHardCoded.startPomoAuto &&
+        completedPoms != 0) ||
+        ((mode === "shortBreak" || mode === "longBreak") &&
+          pomoSettingsHardCoded.startBreaksAuto))
     ) {
       handleStartTimer();
     }
-  }, [mode, totalSeconds, isPomoRunning]);
+  }, [mode]);
 
   useEffect(() => {
     return () => {
@@ -54,7 +60,7 @@ export default function Home() {
   return (
     <div
       className={`container text-center timer-holder ${getBgClassForMode(
-        mode
+        mode,
       )}`}
     >
       <div className="row">
@@ -102,7 +108,31 @@ export default function Home() {
 
   function handleResetTimer(): void {
     handleStopTimer();
-    setTotalSeconds(pomoSettingsHardCoded.focusTime);
+    setTotalSeconds(getTotalSeconds(mode));
+  }
+
+  function handleNextMode() {
+    setMode((prevMode) => {
+      let nextMode: Mode;
+
+      if (prevMode === "focus") {
+        nextMode = "shortBreak";
+      } else if (prevMode === "shortBreak") {
+        nextMode = "longBreak";
+      } else if (prevMode === "longBreak") {
+        nextMode = "focus";
+      } else {
+        throw new Error("Unknown mode");
+      }
+
+      setTotalSeconds(getTotalSeconds(nextMode));
+      return nextMode;
+    });
+  }
+
+  function changeMode(nextMode: Mode) {
+    setMode(nextMode);
+    setTotalSeconds(getTotalSeconds(nextMode));
     handleStopTimer();
   }
 
@@ -120,9 +150,30 @@ export default function Home() {
     }
     return (
       <div className="col d-flex justify-content-center gap-3 mt-5">
-        <button className={pomodoroClassName}>Pomodoro</button>
-        <button className={shortBreakClassName}>Short Break</button>
-        <button className={longBreakClassName}>Long Break</button>
+        <button
+          onClick={() => {
+            changeMode("focus");
+          }}
+          className={pomodoroClassName}
+        >
+          Pomodoro
+        </button>
+        <button
+          onClick={() => {
+            changeMode("shortBreak");
+          }}
+          className={shortBreakClassName}
+        >
+          Short Break
+        </button>
+        <button
+          onClick={() => {
+            changeMode("longBreak");
+          }}
+          className={longBreakClassName}
+        >
+          Long Break
+        </button>
       </div>
     );
   }
@@ -143,33 +194,14 @@ export default function Home() {
     }
   }
 
-  function handleNextMode() {
-    console.log("entered");
-    setMode((prevMode) => {
-      console.log(prevMode);
-      let nextMode: Mode;
-
-      if (prevMode === "focus") {
-        nextMode = "shortBreak";
-      } else if (prevMode === "shortBreak") {
-        nextMode = "longBreak";
-      } else {
-        nextMode = "focus";
-      }
-
-      setTotalSeconds(getTotalSeconds(nextMode));
-      return nextMode;
-    });
-  }
-
   function getTotalSeconds(mode: Mode) {
     switch (mode) {
       case "focus":
-        return pomoSettingsHardCoded.focusTime;
+        return pomoTimersHardCoded.focusTime;
       case "shortBreak":
-        return pomoSettingsHardCoded.shortBreak;
+        return pomoTimersHardCoded.shortBreak;
       case "longBreak":
-        return pomoSettingsHardCoded.longBreak;
+        return pomoTimersHardCoded.longBreak;
     }
   }
 
