@@ -1,9 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import {
-  pomoSettingsHardCoded,
-  pomoTimersHardCoded,
-} from "./data/pomoSettings";
+import { pomoSettingsHardCoded } from "./data/pomoSettings";
 import { toTimeFromSeconds } from "./helpers/timerHelper";
 
 export default function Home() {
@@ -11,7 +8,7 @@ export default function Home() {
 
   const [isPomoRunning, setIsPomoRunning] = useState(false);
   const [totalSeconds, setTotalSeconds] = useState(
-    pomoTimersHardCoded.focusTime,
+    pomoSettingsHardCoded.timers.focusTime,
   );
   const [mode, setMode] = useState<Mode>("focus");
   const [completedPoms, setCompletedPoms] = useState(0);
@@ -22,32 +19,38 @@ export default function Home() {
   const seconds = String(time.secondsRemainder).padStart(2, "0");
 
   const currentInterval = useRef<number | null>(null);
+  const skipAutoStartRef = useRef(false);
 
   useEffect(() => {
     if (isPomoRunning && totalSeconds <= 0) {
-      handleStopTimer();
+      console.log("Timer finished");
+      stopTimer();
 
       if (mode === "focus") {
-        setCompletedPoms((pv) => pv + 1);
+        setCompletedPoms((pv) => {
+          return pv + 1;
+        });
       }
 
       handleNextMode();
     }
-  }, [totalSeconds, isPomoRunning]);
+    if (skipAutoStartRef.current) {
+      skipAutoStartRef.current = false;
+      return;
+    }
 
-  useEffect(() => {
     if (
       !isPomoRunning &&
       totalSeconds > 0 &&
       ((mode === "focus" &&
-        pomoSettingsHardCoded.startPomoAuto &&
+        pomoSettingsHardCoded.settings.startPomoAuto &&
         completedPoms != 0) ||
         ((mode === "shortBreak" || mode === "longBreak") &&
-          pomoSettingsHardCoded.startBreaksAuto))
+          pomoSettingsHardCoded.settings.startBreaksAuto))
     ) {
       handleStartTimer();
     }
-  }, [mode]);
+  }, [totalSeconds, isPomoRunning, mode]);
 
   useEffect(() => {
     return () => {
@@ -86,40 +89,82 @@ export default function Home() {
           </button>
         </div>
       </div>
-      <h3 className="display-2 text-light">#{completedPoms}</h3>
+      <div className="row align-items-center justify-content-center mt-5">
+        <div className="col minus-btn">
+          {completedPoms > 0 && (
+            <button
+              onClick={handleRemoveCompletedPoms}
+              type="button"
+              className="btn btn-light"
+            >
+              -
+            </button>
+          )}
+        </div>
+        <div className="col-auto">
+          <h3 className="display-2 text-light">#{completedPoms}</h3>
+        </div>
+        <div className="col plus-btn">
+          <button
+            onClick={handleAddCompletedPoms}
+            type="button"
+            className="btn btn-light"
+          >
+            +
+          </button>
+        </div>
+      </div>
     </div>
   );
 
   function handleStartTimer(): void {
     if (!isPomoRunning) {
       if (currentInterval.current) {
-        handleStopTimer();
+        stopTimer();
       }
       setIsPomoRunning(true);
       currentInterval.current = window.setInterval(startTimer, 1000);
     }
   }
 
-  function handleStopTimer(): void {
+  function handleStopTimer() {
+    skipAutoStartRef.current = true;
+    stopTimer();
+  }
+
+  function stopTimer(): void {
     setIsPomoRunning(false);
     if (currentInterval.current) window.clearInterval(currentInterval.current);
     currentInterval.current = null;
   }
 
   function handleResetTimer(): void {
-    handleStopTimer();
+    skipAutoStartRef.current = true;
+    stopTimer();
     setTotalSeconds(getTotalSeconds(mode));
+  }
+
+  function handleAddCompletedPoms() {
+    setCompletedPoms((p) => p + 1);
+  }
+
+  function handleRemoveCompletedPoms() {
+    if (completedPoms > 0) setCompletedPoms((p) => p - 1);
   }
 
   function handleNextMode() {
     setMode((prevMode) => {
       let nextMode: Mode;
+      const longBreakIntervals = pomoSettingsHardCoded.settings.longBreaksEvery;
+      const completedPomsNow = completedPoms + 1;
+      const modForIntervals = completedPomsNow % longBreakIntervals;
 
       if (prevMode === "focus") {
-        nextMode = "shortBreak";
-      } else if (prevMode === "shortBreak") {
-        nextMode = "longBreak";
-      } else if (prevMode === "longBreak") {
+        nextMode =
+          completedPomsNow !== 0 && modForIntervals === 0
+            ? "longBreak"
+            : "shortBreak";
+      } else if (prevMode === "longBreak" || prevMode === "shortBreak") {
         nextMode = "focus";
       } else {
         throw new Error("Unknown mode");
@@ -130,10 +175,11 @@ export default function Home() {
     });
   }
 
-  function changeMode(nextMode: Mode) {
+  function changeMode(nextMode: Mode, skipAutoStart = true) {
+    skipAutoStartRef.current = skipAutoStart;
     setMode(nextMode);
     setTotalSeconds(getTotalSeconds(nextMode));
-    handleStopTimer();
+    stopTimer();
   }
 
   function PomoButtons() {
@@ -197,17 +243,17 @@ export default function Home() {
   function getTotalSeconds(mode: Mode) {
     switch (mode) {
       case "focus":
-        return pomoTimersHardCoded.focusTime;
+        return pomoSettingsHardCoded.timers.focusTime;
       case "shortBreak":
-        return pomoTimersHardCoded.shortBreak;
+        return pomoSettingsHardCoded.timers.shortBreak;
       case "longBreak":
-        return pomoTimersHardCoded.longBreak;
+        return pomoSettingsHardCoded.timers.longBreak;
     }
   }
 
   function startTimer() {
     setTotalSeconds((pv) => {
-      if (pv < 0) {
+      if (pv <= 0) {
         return 0;
       }
       return pv - 1;
