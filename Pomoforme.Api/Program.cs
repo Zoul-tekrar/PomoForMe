@@ -15,6 +15,20 @@ builder.Services.AddScoped<GetSessionsHandler>();
 builder.Services.AddScoped<StartSessionHandler>();
 builder.Services.AddSingleton<ISessionRepository, InMemorySessionRepository>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("DevCors", policy =>
+        policy.WithOrigins(
+                "https://localhost:3000",
+                "http://localhost:3000",  // CRA/Next dev
+                "http://localhost:5173",
+                "https://localhost:5173"// Vite dev
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+    );
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -27,8 +41,11 @@ if (!app.Environment.IsDevelopment())
 app.UseSwagger();
 app.UseSwaggerUI();
 
+
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseCors("DevCors");
 
 app.UseRouting();
 app.MapControllers();

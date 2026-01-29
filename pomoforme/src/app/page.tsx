@@ -2,6 +2,8 @@
 import { useState, useRef, useEffect } from "react";
 import { pomoSettingsHardCoded } from "./data/pomoSettings";
 import { toTimeFromSeconds } from "./helpers/timerHelper";
+import { Category } from "@/components/workingOn";
+import { getTaskCategories, TaskCategory } from "@/api/taskCategories";
 
 export default function Home() {
   type Mode = "focus" | "shortBreak" | "longBreak";
@@ -10,6 +12,10 @@ export default function Home() {
   const [totalSeconds, setTotalSeconds] = useState(
     pomoSettingsHardCoded.timers.focusTime,
   );
+
+  const [categories, setCategories] = useState<TaskCategory[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
   const [mode, setMode] = useState<Mode>("focus");
   const [completedPoms, setCompletedPoms] = useState(0);
 
@@ -20,6 +26,26 @@ export default function Home() {
 
   const currentInterval = useRef<number | null>(null);
   const skipAutoStartRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await getTaskCategories();
+        if (cancelled) return;
+        setCategories(list);
+        if (list.length > 0) {
+          setSelectedId(list[0].id);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (isPomoRunning && totalSeconds <= 0) {
@@ -60,17 +86,28 @@ export default function Home() {
     };
   }, []);
 
+  async function handleCreateCategory(name: string) {
+    const created = await createTaskCategory(name);
+    setCategories((prev) => prev);
+    setSelectedId(selectedId);
+    return created;
+  }
+
   return (
-    <div
-      className={`container text-center timer-holder ${getBgClassForMode(
-        mode,
-      )}`}
-    >
+    <div className={`container timer-holder ${getBgClassForMode(mode)}`}>
       <div className="row">
         <PomoButtons />
       </div>
 
-      <div className="row mt-5">
+      <Category
+        categories={categories}
+        onSelect={(id) => {
+          setSelectedId(id);
+        }}
+        selectedId={selectedId}
+      ></Category>
+
+      <div className="row mt-5 text-center">
         <div className="col">
           <h1 className="display-1 text-light">
             {mins} : {seconds}
@@ -272,4 +309,7 @@ export default function Home() {
         return "";
     }
   }
+}
+function createTaskCategory(name: string) {
+  throw new Error("Function not implemented.");
 }

@@ -26,7 +26,7 @@ namespace Pomoforme.Application.Sessions.StartSession
             var activity = CommonPomo._DEFAULTACTIVITY;
 
             var pomoRun =  new PomoRun(activity.Id, activity, DateTime.UtcNow);
-            pomoRun.AddSession()
+            //pomoRun.AddSession();
 
             var session = new PomodoroSession(
                 userId: command.UserId,
