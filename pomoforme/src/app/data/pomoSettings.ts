@@ -6,7 +6,7 @@ export const pomoSettingsHardCoded = {
   },
   timers: {
     focusTime: 2,
-    shortBreak: 3,
+    shortBreak: 1,
     longBreak: 4,
   },
 };

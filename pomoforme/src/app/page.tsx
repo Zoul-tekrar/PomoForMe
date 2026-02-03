@@ -2,8 +2,9 @@
 import { useState, useRef, useEffect } from "react";
 import { pomoSettingsHardCoded } from "./data/pomoSettings";
 import { toTimeFromSeconds } from "./helpers/timerHelper";
-import { Category } from "@/components/workingOn";
+import { WorkingOn } from "@/components/workingOn";
 import { getTaskCategories, TaskCategory } from "@/api/taskCategories";
+import { TaskPage } from "@/components/taskPage";
 
 export default function Home() {
   type Mode = "focus" | "shortBreak" | "longBreak";
@@ -99,13 +100,13 @@ export default function Home() {
         <PomoButtons />
       </div>
 
-      <Category
+      <WorkingOn
         categories={categories}
         onSelect={(id) => {
           setSelectedId(id);
         }}
         selectedId={selectedId}
-      ></Category>
+      ></WorkingOn>
 
       <div className="row mt-5 text-center">
         <div className="col">
@@ -126,8 +127,8 @@ export default function Home() {
           </button>
         </div>
       </div>
-      <div className="row align-items-center justify-content-center mt-5">
-        <div className="col minus-btn">
+      <div className="row align-items-center justify-content-between mt-5">
+        <div className="col minus-btn text-center">
           {completedPoms > 0 && (
             <button
               onClick={handleRemoveCompletedPoms}
@@ -141,7 +142,7 @@ export default function Home() {
         <div className="col-auto">
           <h3 className="display-2 text-light">#{completedPoms}</h3>
         </div>
-        <div className="col plus-btn">
+        <div className="col plus-btn text-center">
           <button
             onClick={handleAddCompletedPoms}
             type="button"
@@ -151,6 +152,7 @@ export default function Home() {
           </button>
         </div>
       </div>
+      <TaskPage></TaskPage>
     </div>
   );
 
