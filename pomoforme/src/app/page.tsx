@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { pomoSettingsHardCoded } from "./data/pomoSettings";
+import { pomoSettingsHardCoded } from "../../data/pomoSettings";
 import { toTimeFromSeconds } from "./helpers/timerHelper";
 import { WorkingOn } from "@/components/workingOn";
 import { getTaskCategories, TaskCategory } from "@/api/taskCategories";
