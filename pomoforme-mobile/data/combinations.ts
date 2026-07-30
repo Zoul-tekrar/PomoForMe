@@ -8,13 +8,20 @@ export type Punch =
   | "rear-uppercut";
 
 export type Combination = {
-  id: string;
-  name: string;
   punches: Punch[];
 };
 
 export const combinations: Combination[] = [
-  { id: "0", name: "jab", punches: ["jab"] },
-  { id: "1", name: "Jc", punches: ["jab", "cross"] },
-  { id: "2", name: "Jas", punches: ["jab", "cross", "lead hook"] },
+  { punches: ["jab"] },
+  { punches: ["jab", "jab"] },
+  { punches: ["cross"] },
+  { punches: ["lead hook"] },
+  { punches: ["jab", "cross"] },
+  { punches: ["jab", "jab", "cross"] },
+  { punches: ["jab", "cross", "lead hook"] },
+  { punches: ["cross", "lead hook"] },
+  { punches: ["lead hook", "cross"] },
+  { punches: ["cross", "lead hook", "cross"] },
+  { punches: ["jab", "lead hook", "cross"] },
+  { punches: ["jab", "cross", "lead hook", "cross"] },
 ];
